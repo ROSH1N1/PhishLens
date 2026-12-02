@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhishLens | Explainable Phishing Triage</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark">PL</div>
+    <div><div class="brand">PhishLens</div><div class="tagline">Explainable phishing triage</div></div>
+    <div class="pill">LOCAL ANALYSIS · NO URL VISITS</div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow">SECURITY ANALYST TOOLKIT</p>
+      <h1>Spot suspicious signals.<br><span>Understand why they matter.</span></h1>
+      <p class="intro">Review email text or a URL using transparent, configurable rules. PhishLens does not open submitted links or prove whether a message is malicious.</p>
+    </section>
+    <section class="panel">
+      <div class="tabs">
+        <a class="{{ 'active' if mode == 'email' else '' }}" href="#email">Email analysis</a>
+        <a class="{{ 'active' if mode == 'url' else '' }}" href="#url">URL analysis</a>
+      </div>
+      <form method="post" id="email" class="{{ 'hidden' if mode == 'url' else '' }}">
+        <input type="hidden" name="mode" value="email">
+        <label for="sender">Sender address (optional)</label>
+        <input id="sender" name="sender" placeholder="security@example.com" value="{{ sender }}">
+        <label for="email_text">Paste email content</label>
+        <textarea id="email_text" name="email_text" rows="7" placeholder="Paste the email text here. Do not include real passwords or private information.">{{ email_text }}</textarea>
+        <button type="submit">Analyze email <span>→</span></button>
+      </form>
+      <form method="post" id="url" class="{{ 'hidden' if mode != 'url' else '' }}">
+        <input type="hidden" name="mode" value="url">
+        <label for="url_text">URL to inspect</label>
+        <input id="url_text" name="url_text" placeholder="http://example.test/login" value="{{ url_text }}">
+        <p class="hint">The URL is parsed locally; PhishLens will not navigate to it.</p>
+        <button type="submit">Analyze URL <span>→</span></button>
+      </form>
+    </section>
+    {% if result %}
+    <section class="results">
+      <div class="result-head">
+        <div><p class="eyebrow">ASSESSMENT RESULT</p><h2>{{ result.title }}</h2></div>
+        <div class="score {{ result.level|lower }}"><strong>{{ result.score }}</strong><span>/100<br>{{ result.level }} risk</span></div>
+      </div>
+      <div class="disclaimer">Rule-based triage only — score is a prioritization aid, not a probability that the message is malicious.</div>
+      <h3>Signals and findings</h3>
+      <div class="findings">
+        {% for finding in result.findings %}
+        {% if finding is string %}
+          <div class="finding"><span class="severity info">INFO</span><p>{{ finding }}</p></div>
+        {% else %}
+          <div class="finding"><span class="severity {{ finding[0]|lower }}">{{ finding[0] }}</span><p>{{ finding[1] }}</p></div>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% if result.urls %}
+      <h3>URLs found in email</h3>
+      {% for u in result.urls %}
+      <div class="url-card"><code>{{ u.url }}</code><span class="mini-score">{{ u.score }}/100</span>
+        {% for f in u.findings %}<p><b>{{ f[0] }}:</b> {{ f[1] }}</p>{% endfor %}
+      </div>
+      {% endfor %}
+      {% endif %}
+      <h3>Suggested analyst actions</h3>
+      <ul class="actions">
+        <li>Verify the sender through a known, independent communication channel.</li>
+        <li>Inspect the actual registered domain and compare it with the claimed organization.</li>
+        <li>Do not open unexpected links or attachments; follow your organization's reporting process.</li>
+        <li>Record the evidence and escalate according to policy if risk remains.</li>
+      </ul>
+    </section>
+    {% endif %}
+    <footer>PhishLens · Educational prototype · No external reputation lookup · False positives and false negatives are possible.</footer>
+  </main>
+</body>
+</html>
